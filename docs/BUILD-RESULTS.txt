@@ -1,0 +1,29 @@
+app/src/main/java/dev/arib/canonpocket/ui/MainActivity.kt:103:16: warning: 'setter for statusBarColor: Int' is deprecated. Deprecated in Java
+        window.statusBarColor=bg;window.navigationBarColor=bg
+               ^
+app/src/main/java/dev/arib/canonpocket/ui/MainActivity.kt:103:41: warning: 'setter for navigationBarColor: Int' is deprecated. Deprecated in Java
+        window.statusBarColor=bg;window.navigationBarColor=bg
+                                        ^
+app/src/main/java/dev/arib/canonpocket/ui/MainActivity.kt:193:52: warning: unnecessary non-null assertion (!!) on a non-null receiver of type String
+            handler.post{if(issue!=null)toast(issue!!) else{docs.forEach{it.delete()};docs.clear();docs.addAll(imported);previewPage=0;range="all";go("Preview")}}
+                                                   ^
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+package: name='dev.arib.canonpocket' versionCode='3' versionName='0.1.2-hardware-alpha' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+minSdkVersion:'26'
+targetSdkVersion:'35'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+application-label:'Canon Pocket'
+application-icon-160:'res/drawable/ic_printer.xml'
+application: label='Canon Pocket' icon='res/drawable/ic_printer.xml'
+launchable-activity: name='dev.arib.canonpocket.ui.MainActivity'  label='' icon=''
+feature-group: label=''

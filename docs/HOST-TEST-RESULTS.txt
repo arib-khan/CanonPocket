@@ -1,0 +1,6 @@
+PASS: 30 byte-for-byte C/Kotlin compression comparisons
+PASS: real LBP2900B 8-byte basic-status payload accepted with no fabricated counters
+PASS: CAPT framing / geometry / status parsing / truncated status rejection
+PASS: simulated identification/status and mismatched reply rejection (not physical testing)
+PASS: nERROR bit alone does not abort; explicit no-paper still stops safely
+PASS: simulated complete test page with observed reply lengths, split replies, and stalled decode cannot fire/complete

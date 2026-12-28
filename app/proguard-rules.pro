@@ -1,0 +1,1 @@
+-keep class dev.arib.canonpocket.driver.NativeCodec { *; }
