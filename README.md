@@ -18,13 +18,17 @@ Print directly from your phone over USB OTG — no computer, network print serve
 
 </div>
 
-> **Hardware alpha:** USB detection, identification, and bidirectional CAPT setup have been confirmed on the target printer. **Successful physical page output is not yet verified.** Use one test page at a time and do not rely on this version for important print jobs.
+> **Hardware alpha:** USB detection, identification, and bidirectional CAPT setup have been confirmed on the target printer. The project owner reported successful physical printing with v0.1.2. The new v0.2.0 preview and duplex beta is pending on-device verification. Use one test page at a time and do not rely on this version for important print jobs.
 
 ## Why Canon Pocket?
 
 Older Canon CAPT laser printers depend on a host-side driver rather than accepting PDF files directly. Canon Pocket implements an experimental native Android driver that converts local documents into monochrome raster bands, compresses them with Hi-SCoA, and communicates with a compatible printer via USB.
 
 The goal is to make these printers useful directly from an Android phone, especially where a desktop or network print server is unavailable.
+
+### v0.2.0 beta: print setup and manual duplex
+
+Live print-layout preview, all/even/odd/custom page selection, enlarged preview, and a guided even-first manual duplex workflow with a reload confirmation and adjustable page order. [Preview and duplex guide](docs/PREVIEW-DUPLEX.md). The linked v0.1.2 APK remains the previous known working build until a new beta APK is validated.
 
 ## Features
 
@@ -50,7 +54,8 @@ The goal is to make these printers useful directly from an Android phone, especi
 | Hi-SCoA codec (30 C/Kotlin comparisons) | Passed host tests |
 | Complete job and status handling | Passed simulated tests |
 | APK signature | Verified |
-| Physical page output, alignment and error recovery | **Pending** |
+| Physical page output | Confirmed by project owner on v0.1.2 |
+| New preview and duplex workflow | Pending on-device validation |
 | Android system PrintService, release Gradle build and native JNI | Pending validation |
 
 The 0.1.2 alpha addresses the previously observed compact basic-status reply and logs the ambiguous STATUS2 nERROR bit rather than treating it alone as proof of a printer fault. Explicit no-paper flags, transfer errors, cancellation, and page-counter checks remain enforced.
@@ -158,13 +163,14 @@ CanonPocket/
 | Test fails or stalls | Cancel the job; check printer state, then power-cycle the printer if needed |
 | APK won't install | Check Android version and signing-key conflicts with a previously installed build |
 
-This alpha exposes only A4 plain-paper printing. Physical raster alignment, model-specific error flags, and the complete output path still need validation. Automatic retries are deliberately disabled to avoid accidental duplicate jobs. Other models, true duplex/n-up, and persistent queues are not supported.
+This alpha exposes only A4 plain-paper printing. Physical raster alignment, model-specific error flags, and the complete output path still need validation. Automatic retries are deliberately disabled to avoid accidental duplicate jobs. Other models, automatic hardware duplex, n-up, and persistent queues are not supported. Manual duplex is implemented in the beta.
 
 More detail: [hardware guide](docs/HARDWARE.md), [development progress](docs/PROGRESS.md), [host test results](docs/HOST-TEST-RESULTS.txt), and [APK build verification](docs/BUILD-RESULTS.txt).
 
 ## Roadmap
 
-- [ ] Verify a complete physical test-page output on LBP2900B.
+- [x] Verify physical print output on LBP2900B (owner report, v0.1.2).
+- [ ] Verify the new preview and manual duplex beta on physical hardware.
 - [ ] Calibrate page alignment and paper margins.
 - [ ] Validate physical printer faults and job recovery.
 - [ ] Test Android system printing and additional device versions.

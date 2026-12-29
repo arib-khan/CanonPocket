@@ -13,7 +13,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.UUID
 
 data class JobSpec(val docs:List<LocalDocument>,val opts:PrintOptions,val range:String,
-                   val test:Boolean=false,val id:String=UUID.randomUUID().toString()) {
+                   val test:Boolean=false,val id:String=UUID.randomUUID().toString(),
+                   val keepDocuments:Boolean=false,val completion:((Boolean,String)->Unit)?=null) {
     val title get()=if(test)"Hardware test page" else docs.joinToString(", "){it.name}.take(100)
 }
 data class JobState(val title:String="No active job", val phase:String="Idle", val done:Int=0,val total:Int=0,val busy:Boolean=false)
@@ -46,6 +47,7 @@ object Engine {
         prefs(c).edit().putString("history",(listOf(line)+history(c)).take(40).joinToString("\n")).apply()
     }
     fun submit(c:Context,spec:JobSpec,done:(Boolean,String)->Unit={_,_->}):Boolean {
+        if(ManualDuplex.active()&&!spec.keepDocuments)return false
         if(!active.compareAndSet(false,true))return false
         val context=c.applicationContext
         cancel.set(false);activeId=spec.id
@@ -91,7 +93,7 @@ object Engine {
                 log(final)
             } finally {
                 wake?.let{if(it.isHeld)it.release()}
-                plans.forEach{runCatching{it.first.close()}};spec.docs.forEach{it.delete()}
+                plans.forEach{runCatching{it.first.close()}};if(!spec.keepDocuments)spec.docs.forEach{it.delete()}
                 appendHistory(context,"${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",java.util.Locale.US).format(java.util.Date())} | ${spec.title} | $final")
                 prefs(context).edit().putBoolean("active",false).apply()
                 state=state.copy(phase=final,busy=false);activeId=null;active.set(false)
@@ -114,7 +116,7 @@ class PrintWorker:Service() {
     companion object{
         @Volatile private var pending:JobSpec?=null
         @Synchronized fun launch(c:Context,s:JobSpec):Boolean{
-            if(Engine.busy()||pending!=null)return false
+            if(Engine.busy()||pending!=null||(ManualDuplex.active()&&!s.keepDocuments))return false
             pending=s
             return try{c.startForegroundService(Intent(c,PrintWorker::class.java));true}
             catch(e:Exception){pending=null;false}
@@ -140,10 +142,10 @@ class PrintWorker:Service() {
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         if(intent?.action=="cancel"){Engine.cancel();return START_NOT_STICKY}
         val spec=synchronized(Companion){pending.also{pending=null}}
-        try{startForeground(100,notification())}catch(e:Exception){spec?.docs?.forEach{it.delete()};Engine.log("Foreground service could not start: ${e.message}");stopSelf();return START_NOT_STICKY}
+        try{startForeground(100,notification())}catch(e:Exception){if(spec?.keepDocuments!=true)spec?.docs?.forEach{it.delete()};spec?.completion?.invoke(false,"Foreground service could not start");Engine.log("Foreground service could not start: ${e.message}");stopSelf();return START_NOT_STICKY}
         if(spec==null){stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();return START_NOT_STICKY}
-        if(!Engine.submit(this,spec){_,_->handler.removeCallbacks(tick);stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()}){
-            spec.docs.forEach{it.delete()};stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()
+        if(!Engine.submit(this,spec){ok,result->handler.removeCallbacks(tick);stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();spec.completion?.invoke(ok,result)}){
+            if(!spec.keepDocuments)spec.docs.forEach{it.delete()};spec.completion?.invoke(false,"Another print job is active");stopForeground(STOP_FOREGROUND_REMOVE);stopSelf()
         }else handler.post(tick)
         return START_NOT_STICKY
     }
