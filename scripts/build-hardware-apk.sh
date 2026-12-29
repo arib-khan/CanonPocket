@@ -16,7 +16,7 @@ find app/src/main/java -name '*.kt' | sort > "$WORK/sources"
 java -cp "$G/lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$A:$STDLIB" -d "$WORK/classes" @"$WORK/sources"
 "$B/aapt2" compile --dir app/src/main/res -o "$WORK/resources.zip"
 sed 's/<manifest xmlns:android=/<manifest package="dev.arib.canonpocket" xmlns:android=/' app/src/main/AndroidManifest.xml > "$WORK/AndroidManifest.xml"
-"$B/aapt2" link -o "$WORK/resources.apk" -I "$A" --manifest "$WORK/AndroidManifest.xml" -A app/src/main/assets --min-sdk-version 26 --target-sdk-version 35 --version-code 3 --version-name 0.1.2-hardware-alpha "$WORK/resources.zip"
+"$B/aapt2" link -o "$WORK/resources.apk" -I "$A" --manifest "$WORK/AndroidManifest.xml" -A app/src/main/assets --min-sdk-version 26 --target-sdk-version 35 --version-code 4 --version-name 0.2.0-beta "$WORK/resources.zip"
 jar cf "$WORK/app.jar" -C "$WORK/classes" .
 "$B/d8" --release --min-api 26 --lib "$A" --output "$WORK/dex" "$WORK/app.jar" "$STDLIB"
 cp "$WORK/resources.apk" "$WORK/unsigned.apk"

@@ -153,27 +153,35 @@ object Raster {
             } finally{bmp.recycle()}
         }
     }
+    // Same physical raster geometry and fit transform as bands(), scaled to a screen bitmap.
+    // Toner response and fine halftone dots are approximated at screen resolution.
     fun preview(source:PageSource,page:Int,opts:PrintOptions):Bitmap {
-        val bmp=Bitmap.createBitmap(500,707,Bitmap.Config.ARGB_8888)
+        val p=opts.paper
+        val width=840
+        val height=(width*p.height.toDouble()/p.width).roundToInt()
+        val sx=width.toFloat()/p.width;val sy=height.toFloat()/p.height
+        val bmp=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
         bmp.eraseColor(Color.WHITE)
-        source.paint(page,bmp,matrix(source.size(page),500,707,(opts.marginMm*500/210f).roundToInt(),opts.landscape))
-        return bmp
+        val margin=max(0,(opts.marginMm*600/25.4).roundToInt()-minOf(p.left,p.top))
+        val transform=matrix(source.size(page),p.stride*8,p.rows,margin,opts.landscape)
+        transform.postTranslate(p.left.toFloat(),p.top.toFloat())
+        transform.postScale(sx,sy)
+        try {
+            source.paint(page,bmp,transform)
+            val row=IntArray(width)
+            val left=(p.left*sx).roundToInt();val right=((p.left+p.stride*8)*sx).roundToInt()
+            val top=(p.top*sy).roundToInt();val bottom=((p.top+p.rows)*sy).roundToInt()
+            for(y in 0 until height){
+                bmp.getPixels(row,0,width,0,y,width,1)
+                for(x in row.indices){
+                    val c=row[x]
+                    val grey=(Color.red(c)*299+Color.green(c)*587+Color.blue(c)*114)/1000
+                    val v=if(x<left||x>=right||y<top||y>=bottom)255 else if(opts.dither)grey else if(grey<128)0 else 255
+                    row[x]=Color.rgb(v,v,v)
+                }
+                bmp.setPixels(row,0,width,0,y,width,1)
+            }
+            return bmp
+        }catch(t:Throwable){bmp.recycle();throw t}
     }
-}
-fun pageSelection(expression:String,count:Int,reverse:Boolean=false):List<Int> {
-    require(count in 1..1000){"Supported document length is 1–1000 pages"}
-    val values=linkedSetOf<Int>()
-    val s=expression.trim().lowercase()
-    if(s.isEmpty()||s=="all")values.addAll(1..count)
-    else if(s=="odd")values.addAll((1..count).filter{it%2==1})
-    else if(s=="even")values.addAll((1..count).filter{it%2==0})
-    else for(part in s.split(',')){
-        val range=part.trim().split('-');require(range.size in 1..2){"Invalid page range"}
-        val start=range[0].trim().toIntOrNull()?:error("Invalid page number")
-        val end=if(range.size==2)range[1].trim().toIntOrNull()?:error("Invalid range") else start
-        require(start in 1..count && end in start..count){"Page range must be within 1–$count"}
-        values.addAll(start..end)
-    }
-    require(values.isNotEmpty()){"No pages selected"}
-    return values.map{it-1}.let{if(reverse)it.reversed() else it}
 }
